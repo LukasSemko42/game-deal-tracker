@@ -1,5 +1,6 @@
 package sk.lukas.gamedealtracker.controller;
 
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import sk.lukas.gamedealtracker.model.Game;
@@ -28,12 +29,12 @@ public class GameController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Game addGame(@RequestBody Game game) {
+    public Game addGame(@Valid @RequestBody Game game) {
         return gameService.addGame(game);
     }
 
     @PutMapping("/{id}")
-    public Game updateGame(@PathVariable Long id, @RequestBody Game game) {
+    public Game updateGame(@PathVariable Long id, @Valid @RequestBody Game game) {
         return gameService.updateGame(id, game);
     }
 
