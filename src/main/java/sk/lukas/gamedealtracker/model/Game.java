@@ -1,6 +1,9 @@
 package sk.lukas.gamedealtracker.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 
 @Entity
@@ -11,9 +14,12 @@ public class Game {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Game name cannot be empty")
     @Column(nullable = false)
     private String title;
 
+    @NotNull(message = "Target price must be set")
+    @DecimalMin(value = "0.00", message = "Price cannot be negative")
     @Column(nullable = false)
     private BigDecimal targetPrice;
 
@@ -21,7 +27,6 @@ public class Game {
     @Column(nullable = false)
     private GameStatus status = GameStatus.WANT_TO_BUY;
 
-    // Prazdny konstruktor vyzaduje JPA
     public Game() {
     }
 

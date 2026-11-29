@@ -28,3 +28,12 @@ DELETE http://localhost:8080/api/games/1
 
 ### 6. Test chyby 404 (neexistujuce ID)
 GET http://localhost:8080/api/games/99
+
+### 7. Test validacie (prazdny nazov a zaporna cena)
+POST http://localhost:8080/api/games
+Content-Type: application/json
+
+{
+  "title": " ",
+  "targetPrice": -5.00
+}
