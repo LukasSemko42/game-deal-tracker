@@ -5,6 +5,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Game Deal & Backlog Tracker</title>
     <style>
+        .price-row { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
+        .old-price { font-size: 0.9rem; color: var(--muted); text-decoration: line-through; }
+        .discount-badge {
+            background: var(--green);
+            color: #052e16;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.15rem 0.45rem;
+            border-radius: 4px;
+        }
+        .summary-banner {
+            background: rgba(34, 197, 94, 0.12);
+            border: 1px solid var(--green);
+            color: var(--text);
+            padding: 0.9rem 1.1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+        .summary-banner.neutral {
+            background: var(--card);
+            border-color: var(--border);
+            color: var(--muted);
+            font-weight: 400;
+        }
         :root {
             --bg: #0f172a;
             --card: #1e293b;
@@ -313,7 +338,19 @@
             return;
         }
 
-        out.innerHTML = entries.map(([gameTitle, deals]) => {
+        // Posunie hry s vyhodnou ponukou na zaciatok zoznamu
+        entries.sort(([, dealsA], [, dealsB]) => {
+            const aHasGood = dealsA.some(d => d.isGoodDeal) ? 1 : 0;
+            const bHasGood = dealsB.some(d => d.isGoodDeal) ? 1 : 0;
+            return bHasGood - aHasGood;
+        });
+
+        const goodGamesCount = entries.filter(([, deals]) => deals.some(d => d.isGoodDeal)).length;
+        const summaryHtml = goodGamesCount > 0
+            ? `<div class="summary-banner">✓ Found ${goodGamesCount} ${goodGamesCount === 1 ? 'game' : 'games'} below your target price!</div>`
+            : `<div class="summary-banner neutral">No games are currently below your target price.</div>`;
+
+        const cardsHtml = entries.map(([gameTitle, deals]) => {
             if (!deals.length) {
                 return `<div class="card"><strong>${escapeHtml(gameTitle)}</strong><p class="meta">No exact deals found.</p></div>`;
             }
@@ -322,7 +359,13 @@
                 <div class="deal-card ${d.isGoodDeal ? 'good-deal' : ''}">
                     <img src="${d.thumb}" alt="${escapeHtml(d.title)}">
                     <div><strong>${escapeHtml(d.storeName)}</strong></div>
-                    <div class="price">$${Number(d.currentCheapestPrice).toFixed(2)}</div>
+                    <div class="price-row">
+                        <span class="price">$${Number(d.currentCheapestPrice).toFixed(2)}</span>
+                        ${d.discountPercent > 0 && d.normalPrice
+                ? `<span class="old-price">$${Number(d.normalPrice).toFixed(2)}</span>
+                               <span class="discount-badge">-${d.discountPercent}%</span>`
+                : ''}
+                    </div>
                     ${d.isGoodDeal
                 ? '<div class="good-tag">✓ Below your target price!</div>'
                 : `<div class="meta">Target: $${Number(d.targetPrice).toFixed(2)}</div>`}
@@ -333,6 +376,8 @@
 
             return `<div class="card"><h3 style="margin-top:0;">${escapeHtml(gameTitle)}</h3><div class="deals-grid">${cards}</div></div>`;
         }).join('');
+
+        out.innerHTML = summaryHtml + cardsHtml;
     }
 
     function escapeHtml(str) {
