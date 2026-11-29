@@ -1,8 +1,5 @@
 # Game Deal & Backlog Tracker
 
-![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-6DB33F?logo=springboot&logoColor=white)
-![Database](https://img.shields.io/badge/H2-File%20Persistence-blue)
 [![Latest Release](https://img.shields.io/github/v/release/LukasSemko42/game-deal-tracker?label=Download%20Windows%20.exe&color=brightgreen)](https://github.com/LukasSemko42/game-deal-tracker/releases/latest)
 
 A full-stack Spring Boot application for managing a PC game wishlist and tracking the best game deals in real time using the **CheapShark API**.
