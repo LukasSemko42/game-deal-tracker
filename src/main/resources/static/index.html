@@ -163,10 +163,21 @@
     let currentGames = [];
     let editingId = null;
 
-    async function loadGames() {
-        const res = await fetch(API);
-        currentGames = await res.json();
-        renderGames();
+    async function loadGames(retries = 10) {
+        const listEl = document.getElementById('gamesList');
+        try {
+            const res = await fetch(API);
+            if (!res.ok) throw new Error('Server error');
+            currentGames = await res.json();
+            renderGames();
+        } catch (err) {
+            if (retries > 0) {
+                listEl.innerHTML = '<span class="loading">Waiting for server to start...</span>';
+                setTimeout(() => loadGames(retries - 1), 1000);
+            } else {
+                listEl.innerHTML = '<span class="error">Could not load games. Try refreshing the page.</span>';
+            }
+        }
     }
 
     function renderGames() {
