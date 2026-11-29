@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Deal & Backlog Tracker</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --border: #334155;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --green: #22c55e;
+            --red: #ef4444;
+            --amber: #f59e0b;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 2rem 1rem;
+        }
+        .container { max-width: 960px; margin: 0 auto; }
+        h1 { margin-top: 0; color: var(--accent); }
+        h2 { margin-top: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+        }
+        form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            align-items: flex-end;
+        }
+        .field { display: flex; flex-direction: column; gap: 0.35rem; flex: 1; min-width: 160px; }
+        label { font-size: 0.85rem; color: var(--muted); }
+        input {
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.6rem 0.75rem;
+            font-size: 0.95rem;
+        }
+        button {
+            background: var(--accent);
+            color: #0f172a;
+            border: none;
+            border-radius: 6px;
+            padding: 0.6rem 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        button:hover { opacity: 0.9; }
+        button.secondary { background: var(--border); color: var(--text); }
+        button.warning { background: var(--amber); color: #0f172a; }
+        button.danger { background: var(--red); color: white; }
+        button.success { background: var(--green); color: #052e16; }
+        button.sm { padding: 0.4rem 0.7rem; font-size: 0.85rem; }
+
+        .game-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border);
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .game-row:last-child { border-bottom: none; }
+        .actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+        .edit-inline {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+        .edit-inline input { padding: 0.4rem 0.6rem; font-size: 0.9rem; }
+
+        .deals-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 1rem;
+            margin-top: 0.75rem;
+        }
+        .deal-card {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .deal-card.good-deal { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
+        .deal-card img { width: 100%; height: 110px; object-fit: cover; border-radius: 6px; }
+        .price { font-size: 1.25rem; font-weight: 700; }
+        .good-tag { color: var(--green); font-weight: 700; font-size: 0.85rem; }
+        .meta { font-size: 0.85rem; color: var(--muted); }
+        .deal-link {
+            margin-top: auto;
+            text-align: center;
+            background: var(--accent);
+            color: #0f172a;
+            text-decoration: none;
+            padding: 0.5rem;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+        .error { color: var(--red); margin-top: 0.5rem; font-size: 0.9rem; }
+        .loading { color: var(--muted); font-style: italic; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Game Deal & Backlog Tracker</h1>
+
+    <!-- Add Game Form -->
+    <div class="card">
+        <form id="addGameForm">
+            <div class="field">
+                <label for="title">Game Title (exact title for CheapShark)</label>
+                <input id="title" type="text" placeholder="e.g. Cyberpunk 2077" required>
+            </div>
+            <div class="field" style="max-width: 160px;">
+                <label for="targetPrice">Target Price ($)</label>
+                <input id="targetPrice" type="number" step="0.01" min="0.01" placeholder="20.00" required>
+            </div>
+            <button type="submit">+ Add Game</button>
+        </form>
+        <div id="formError" class="error"></div>
+    </div>
+
+    <!-- Wishlist -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+        <h2 style="margin: 0; border: none;">My Wishlist</h2>
+        <button id="checkWishlistBtn" class="success">Check Deals for All Wishlisted Games</button>
+    </div>
+    <div id="gamesList" class="card" style="margin-top: 0.75rem;">
+        <span class="loading">Loading games...</span>
+    </div>
+
+    <!-- Deals Output -->
+    <h2>Top 3 Deals per Game</h2>
+    <div id="dealsOutput">
+        <p class="meta">Click "Check Deals for All Wishlisted Games" or "Deals" next to a specific game.</p>
+    </div>
+</div>
+
+<script>
+    const API = '/api/games';
+    let currentGames = [];
+    let editingId = null;
+
+    async function loadGames() {
+        const res = await fetch(API);
+        currentGames = await res.json();
+        renderGames();
+    }
+
+    function renderGames() {
+        const listEl = document.getElementById('gamesList');
+
+        if (!currentGames.length) {
+            listEl.innerHTML = '<span class="meta">No wishlisted games yet. Add one above!</span>';
+            return;
+        }
+
+        listEl.innerHTML = currentGames.map(g => {
+            if (editingId === g.id) {
+                return `
+                    <div class="game-row">
+                        <div class="edit-inline">
+                            <input id="edit-title-${g.id}" type="text" value="${escapeHtml(g.title)}" style="flex: 1; min-width: 160px;">
+                            <input id="edit-price-${g.id}" type="number" step="0.01" min="0.01" value="${Number(g.targetPrice).toFixed(2)}" style="width: 110px;">
+                            <button class="success sm" onclick="saveEdit(${g.id})">Save</button>
+                            <button class="secondary sm" onclick="cancelEdit()">Cancel</button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="game-row">
+                    <div>
+                        <strong>${escapeHtml(g.title)}</strong>
+                        <div class="meta">Target Price: $${Number(g.targetPrice).toFixed(2)}</div>
+                    </div>
+                    <div class="actions">
+                        <button class="secondary sm" onclick="checkSingleDeal(${g.id})">Deals</button>
+                        <button class="warning sm" onclick="startEdit(${g.id})">Edit</button>
+                        <button class="danger sm" onclick="deleteGame(${g.id})">Delete</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    document.getElementById('addGameForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errorEl = document.getElementById('formError');
+        errorEl.textContent = '';
+
+        const title = document.getElementById('title').value.trim();
+        const targetPrice = parseFloat(document.getElementById('targetPrice').value);
+
+        const res = await fetch(API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, targetPrice, status: 'WANT_TO_BUY' })
+        });
+
+        if (!res.ok) {
+            errorEl.textContent = 'Failed to add game. Please check the title and target price.';
+            return;
+        }
+
+        document.getElementById('addGameForm').reset();
+        loadGames();
+    });
+
+    function startEdit(id) {
+        editingId = id;
+        renderGames();
+    }
+
+    function cancelEdit() {
+        editingId = null;
+        renderGames();
+    }
+
+    async function saveEdit(id) {
+        const title = document.getElementById(`edit-title-${id}`).value.trim();
+        const targetPrice = parseFloat(document.getElementById(`edit-price-${id}`).value);
+
+        if (!title || isNaN(targetPrice) || targetPrice <= 0) {
+            alert('Please enter a valid title and target price.');
+            return;
+        }
+
+        const res = await fetch(`${API}/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, targetPrice, status: 'WANT_TO_BUY' })
+        });
+
+        if (!res.ok) {
+            alert('Failed to update game.');
+            return;
+        }
+
+        editingId = null;
+        loadGames();
+    }
+
+    async function deleteGame(id) {
+        await fetch(`${API}/${id}`, { method: 'DELETE' });
+        loadGames();
+    }
+
+    async function checkSingleDeal(id) {
+        const game = currentGames.find(g => g.id === id);
+        const title = game ? game.title : `Game #${id}`;
+        const out = document.getElementById('dealsOutput');
+        out.innerHTML = `<p class="loading">Searching CheapShark deals for ${escapeHtml(title)}...</p>`;
+
+        const res = await fetch(`${API}/${id}/deals`);
+        if (!res.ok) {
+            out.innerHTML = `<div class="card error">No exact deals found for "${escapeHtml(title)}".</div>`;
+            return;
+        }
+        const deals = await res.json();
+        renderDealsMap({ [title]: deals });
+    }
+
+    document.getElementById('checkWishlistBtn').addEventListener('click', async () => {
+        const out = document.getElementById('dealsOutput');
+        out.innerHTML = '<p class="loading">Checking CheapShark deals for all wishlisted games (this may take a few seconds)...</p>';
+
+        const res = await fetch(`${API}/wishlist/deals`);
+        const data = await res.json();
+        renderDealsMap(data);
+    });
+
+    function renderDealsMap(dealsByGame) {
+        const out = document.getElementById('dealsOutput');
+        const entries = Object.entries(dealsByGame);
+
+        if (!entries.length) {
+            out.innerHTML = '<p class="meta">You have no wishlisted games.</p>';
+            return;
+        }
+
+        out.innerHTML = entries.map(([gameTitle, deals]) => {
+            if (!deals.length) {
+                return `<div class="card"><strong>${escapeHtml(gameTitle)}</strong><p class="meta">No exact deals found.</p></div>`;
+            }
+
+            const cards = deals.map(d => `
+                <div class="deal-card ${d.isGoodDeal ? 'good-deal' : ''}">
+                    <img src="${d.thumb}" alt="${escapeHtml(d.title)}">
+                    <div><strong>${escapeHtml(d.storeName)}</strong></div>
+                    <div class="price">$${Number(d.currentCheapestPrice).toFixed(2)}</div>
+                    ${d.isGoodDeal
+                ? '<div class="good-tag">✓ Below your target price!</div>'
+                : `<div class="meta">Target: $${Number(d.targetPrice).toFixed(2)}</div>`}
+                    <div class="meta">Metacritic: ${escapeHtml(d.metacriticScore)}</div>
+                    <a class="deal-link" href="${d.dealUrl}" target="_blank" rel="noopener">Open Deal</a>
+                </div>
+            `).join('');
+
+            return `<div class="card"><h3 style="margin-top:0;">${escapeHtml(gameTitle)}</h3><div class="deals-grid">${cards}</div></div>`;
+        }).join('');
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    loadGames();
+</script>
+</body>
+</html>
