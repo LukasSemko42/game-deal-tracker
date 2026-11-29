@@ -37,7 +37,7 @@ A full-stack Spring Boot application for managing a PC game wishlist and trackin
 2. Extract the archive and double-click **`GameDealTracker.exe`**.
 3. Your browser opens automatically at `http://localhost:8080`. Close the console window to stop the server.
 
-### Option 2: Run from Source (Requires Java 17+ / 21+)
+### Option 2: Run from Source (Requires Java 17+)
 - **Windows (one-click):** Double-click `start-tracker.bat` *(automatically builds the JAR on first run)*.
 - **Command line:**
   ```bash
