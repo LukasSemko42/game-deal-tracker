@@ -1,0 +1,30 @@
+### 1. Pridanie novej hry (POST)
+POST http://localhost:8080/api/games
+Content-Type: application/json
+
+{
+  "title": "Cyberpunk 2077",
+  "targetPrice": 20.00
+}
+
+### 2. Vypis vsetkych hier (GET)
+GET http://localhost:8080/api/games
+
+### 3. Ziskanie jednej hry podla ID (GET)
+GET http://localhost:8080/api/games/1
+
+### 4. Uprava hry (PUT)
+PUT http://localhost:8080/api/games/1
+Content-Type: application/json
+
+{
+  "title": "Cyberpunk 2077",
+  "targetPrice": 15.00,
+  "status": "PLAYING"
+}
+
+### 5. Zmazanie hry (DELETE)
+DELETE http://localhost:8080/api/games/1
+
+### 6. Test chyby 404 (neexistujuce ID)
+GET http://localhost:8080/api/games/99
