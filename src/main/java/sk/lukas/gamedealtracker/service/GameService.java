@@ -3,17 +3,23 @@ package sk.lukas.gamedealtracker.service;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import sk.lukas.gamedealtracker.dto.CheapSharkDealDto;
+import sk.lukas.gamedealtracker.dto.GameDealResponseDto;
 import sk.lukas.gamedealtracker.model.Game;
 import sk.lukas.gamedealtracker.repository.GameRepository;
 
+import java.util.Comparator;
 import java.util.List;
 
 @Service
 public class GameService {
-    private final GameRepository gameRepository;
 
-    public GameService(GameRepository gameRepository) {
+    private final GameRepository gameRepository;
+    private final CheapSharkService cheapSharkService;
+
+    public GameService(GameRepository gameRepository, CheapSharkService cheapSharkService) {
         this.gameRepository = gameRepository;
+        this.cheapSharkService = cheapSharkService;
     }
 
     public List<Game> getAllGames() {
@@ -23,7 +29,7 @@ public class GameService {
     public Game getGameById(Long id) {
         return gameRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Game with ID: " + id + " does not exist"));
+                        HttpStatus.NOT_FOUND, "Hra s ID " + id + " neexistuje"));
     }
 
     public Game addGame(Game game) {
@@ -31,7 +37,7 @@ public class GameService {
     }
 
     public Game updateGame(Long id, Game updatedGame) {
-        Game existingGame = getGameById(id); // ak neexistuje vyhodi 404
+        Game existingGame = getGameById(id);
 
         existingGame.setTitle(updatedGame.getTitle());
         existingGame.setTargetPrice(updatedGame.getTargetPrice());
@@ -43,7 +49,59 @@ public class GameService {
     }
 
     public void deleteGame(Long id) {
-        Game existingGame = getGameById(id); //overim ci existuje
+        Game existingGame = getGameById(id);
         gameRepository.delete(existingGame);
+    }
+
+    public List<GameDealResponseDto> checkDeal(Long id) {
+        Game game = getGameById(id);
+        List<CheapSharkDealDto> deals = cheapSharkService.findDeals(game.getTitle());
+
+        if (deals == null || deals.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "No deals found for game: " + game.getTitle());
+        }
+
+        return deals.stream()
+                .sorted(Comparator.comparingInt((CheapSharkDealDto d) -> getStorePriority(d.storeID()))
+                        .thenComparing(CheapSharkDealDto::salePrice))
+                .limit(3)
+                .map(deal -> {
+                    boolean isGoodDeal = deal.salePrice().compareTo(game.getTargetPrice()) <= 0;
+                    String dealUrl = "https://www.cheapshark.com/redirect?dealID=" + deal.dealID();
+                    String metacritic = (deal.metacriticScore() == null || deal.metacriticScore().equals("0"))
+                            ? "N/A"
+                            : deal.metacriticScore();
+
+                    return new GameDealResponseDto(
+                            game.getTitle(),
+                            game.getTargetPrice(),
+                            deal.salePrice(),
+                            isGoodDeal,
+                            getStoreName(deal.storeID()),
+                            dealUrl,
+                            metacritic,
+                            deal.thumb()
+                    );
+                })
+                .toList();
+    }
+
+    private int getStorePriority(String storeId) {
+        return switch (storeId) {
+            case "1" -> 1;  // Steam
+            case "25" -> 2; // Epic Games Store
+            case "7" -> 3;  // GOG
+            default -> 4;   // Less known stores
+        };
+    }
+
+    private String getStoreName(String storeId) {
+        return switch (storeId) {
+            case "1" -> "Steam";
+            case "25" -> "Epic Games Store";
+            case "7" -> "GOG";
+            default -> "Other (Store ID: " + storeId + ")";
+        };
     }
 }

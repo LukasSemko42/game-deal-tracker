@@ -3,6 +3,7 @@ package sk.lukas.gamedealtracker.controller;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import sk.lukas.gamedealtracker.dto.GameDealResponseDto;
 import sk.lukas.gamedealtracker.model.Game;
 import sk.lukas.gamedealtracker.service.GameService;
 
@@ -11,6 +12,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/games")
 public class GameController {
+
     private final GameService gameService;
 
     public GameController(GameService gameService) {
@@ -42,5 +44,10 @@ public class GameController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteGame(@PathVariable Long id) {
         gameService.deleteGame(id);
+    }
+
+    @GetMapping("/{id}/deals")
+    public List<GameDealResponseDto> getDealsForGame(@PathVariable Long id) {
+        return gameService.checkDeal(id);
     }
 }
