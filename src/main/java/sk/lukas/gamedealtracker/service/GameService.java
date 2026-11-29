@@ -1,5 +1,8 @@
 package sk.lukas.gamedealtracker.service;
 
+import sk.lukas.gamedealtracker.model.GameStatus;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -62,6 +65,26 @@ public class GameService {
                     HttpStatus.NOT_FOUND, "No deals found for game: " + game.getTitle());
         }
 
+        return mapTopDeals(game, deals);
+    }
+
+    public Map<String, List<GameDealResponseDto>> checkWishlistDeals() {
+        List<Game> wishlistGames = gameRepository.findByStatus(GameStatus.WANT_TO_BUY);
+        Map<String, List<GameDealResponseDto>> result = new LinkedHashMap<>();
+
+        for (Game game : wishlistGames) {
+            List<CheapSharkDealDto> deals = cheapSharkService.findDeals(game.getTitle());
+            if (deals == null || deals.isEmpty()) {
+                result.put(game.getTitle(), List.of());
+            } else {
+                result.put(game.getTitle(), mapTopDeals(game, deals));
+            }
+        }
+
+        return result;
+    }
+
+    private List<GameDealResponseDto> mapTopDeals(Game game, List<CheapSharkDealDto> deals) {
         return deals.stream()
                 .sorted(Comparator.comparingInt((CheapSharkDealDto d) -> getStorePriority(d.storeID()))
                         .thenComparing(CheapSharkDealDto::salePrice))
