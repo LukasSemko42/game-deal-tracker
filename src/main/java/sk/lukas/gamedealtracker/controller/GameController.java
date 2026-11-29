@@ -10,6 +10,7 @@ import sk.lukas.gamedealtracker.model.Game;
 import sk.lukas.gamedealtracker.service.GameService;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/games")
@@ -61,5 +62,14 @@ public class GameController {
     @GetMapping("/{id}/deals")
     public List<GameDealResponseDto> getDealsForGame(@PathVariable Long id) {
         return gameService.checkDeal(id);
+    }
+
+    @Operation(
+            summary = "Find top 3 deals for all wishlisted games",
+            description = "Checks CheapShark API for every game in the wishlist and returns top 3 deals per game"
+    )
+    @GetMapping("/wishlist/deals")
+    public Map<String, List<GameDealResponseDto>> getWishlistDeals() {
+        return gameService.checkWishlistDeals();
     }
 }
