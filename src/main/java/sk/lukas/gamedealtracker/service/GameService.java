@@ -1,6 +1,8 @@
 package sk.lukas.gamedealtracker.service;
 
 import sk.lukas.gamedealtracker.model.GameStatus;
+
+import java.math.RoundingMode;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -91,6 +93,9 @@ public class GameService {
                 .limit(3)
                 .map(deal -> {
                     boolean isGoodDeal = deal.salePrice().compareTo(game.getTargetPrice()) <= 0;
+                    int discountPercent = deal.savings() != null
+                            ? deal.savings().setScale(0, RoundingMode.HALF_UP).intValue()
+                            : 0;
                     String dealUrl = "https://www.cheapshark.com/redirect?dealID=" + deal.dealID();
                     String metacritic = (deal.metacriticScore() == null || deal.metacriticScore().equals("0"))
                             ? "N/A"
@@ -100,6 +105,8 @@ public class GameService {
                             game.getTitle(),
                             game.getTargetPrice(),
                             deal.salePrice(),
+                            deal.normalPrice(),
+                            discountPercent,
                             isGoodDeal,
                             getStoreName(deal.storeID()),
                             dealUrl,

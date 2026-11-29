@@ -4,6 +4,7 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import sk.lukas.gamedealtracker.dto.CheapSharkDealDto;
+import org.springframework.cache.annotation.Cacheable;
 
 import java.util.List;
 
@@ -19,6 +20,7 @@ public class CheapSharkService {
                 .build();
     }
 
+    @Cacheable(value = "gameDeals", key = "#title.toLowerCase()")
     public List<CheapSharkDealDto> findDeals(String title) {
         return restClient.get()
                 .uri(uriBuilder -> uriBuilder
